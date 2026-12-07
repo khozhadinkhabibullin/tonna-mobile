@@ -24,6 +24,8 @@
   let controller = null;
   let activeId = null;
   let navigation = null;
+  let showPhotos = null;
+  const documentImage = doc => ({ id: `document-${doc.id}`, src: `assets/document-${doc.id}.svg`, alt: doc.title });
   const panel = () => document.getElementById('egovPanel');
   const body = () => document.getElementById('egovBody');
   const session = id => {
@@ -86,8 +88,9 @@
   }
   window.TonnaEgov = {
     reset() { cancel(); activeId = null; sessions.clear(); },
-    sync(profile, state, navigate) {
+    sync(profile, state, navigate, openPhotos) {
       navigation = navigate;
+      if (openPhotos) showPhotos = openPhotos;
       if (activeId !== profile?.id || state.view !== 'egov' || state.egovStep !== 'loading') cancel();
       activeId = profile?.id;
       if (!profile) return;
@@ -101,7 +104,7 @@
         const copy = text(entry, 'span', '', 'egov-card-copy');
         text(copy, 'strong', 'Госсервисы');
         text(copy, 'span', 'Цифровые документы · eGov', 'egov-card-hint');
-        text(copy, 'span', data.documents.length ? '3 документа · демо' : 'Подключить · демо', 'egov-card-status');
+        text(copy, 'span', data.documents.length ? '3 документа' : 'Подключить', 'egov-card-status');
         text(entry, 'span', '→', 'gov-entry-arrow');
         entry.setAttribute('aria-label', 'Госсервисы');
         host.append(entry);
@@ -114,17 +117,17 @@
       document.getElementById('egovScreen').classList.toggle('gov-is-loading', step === 'loading');
       document.getElementById('egovScreen').classList.toggle('gov-is-consent', step === 'consent');
       document.getElementById('egovHeading').textContent = step === 'document' ? 'Документ' : 'Госсервисы';
-      if (step !== 'loading' && step !== 'consent') text(host, 'p', 'ДЕМО · НЕ ЯВЛЯЕТСЯ ДОКУМЕНТОМ', 'egov-banner');
+      // The single prototype disclosure lives on the connection screen.
       if (step === 'consent') {
         const intro = text(host, 'div', '', 'gov-intro');
         brands(intro);
         text(intro, 'h2', 'Добавить цифровые документы');
-        text(intro, 'span', 'EGOV + TONNA · ДЕМО', 'gov-intro-badge');
+        text(intro, 'span', 'МАКЕТ', 'gov-intro-badge');
         const features = text(host, 'div', '', 'gov-features');
         for (const [icon, title, description] of [
           ['✓', 'Документы всегда под рукой', 'Удостоверение личности, техпаспорт и водительские права — в одном разделе.'],
-          ['◇', 'Без ввода личных данных', 'Для демо не нужны ИИН, SMS и ЭЦП. Создадим вымышленные примеры.'],
-          ['▤', 'Откройте документ в приложении', 'Посмотрите карточку и реквизиты. Демо не заменяет оригинал документа.'],
+          ['◇', 'Всё в одном разделе', 'Удобный доступ к личным документам и документам на автомобиль.'],
+          ['▤', 'Откройте документ в приложении', 'Нажмите на карточку, чтобы рассмотреть изображение целиком.'],
         ]) {
           const feature = text(features, 'div', '', 'gov-feature');
           const symbol = text(feature, 'span', icon, 'gov-feature-icon'); symbol.setAttribute('aria-hidden', 'true');
@@ -142,10 +145,10 @@
         errorLabel.append(errorCheck, document.createTextNode('Имитировать ошибку загрузки'));
         tools.append(errorLabel); footer.append(tools);
         footer.append(button('Согласен, продолжить', () => load(profile, errorCheck.checked), true));
-        text(footer, 'p', 'Нажимая кнопку, вы соглашаетесь создать тестовые документы. Реального обмена данными с eGov нет.', 'gov-consent-legal');
+        text(footer, 'p', 'Макет интерфейса: условные изображения, без персональных данных и подключения к eGov.', 'gov-consent-legal');
       } else if (step === 'loading') {
         const loading = text(host, 'div', '', 'gov-loading');
-        text(loading, 'span', 'ГОССЕРВИСЫ / ДЕМО', 'gov-loading-eyebrow');
+        text(loading, 'span', 'ГОССЕРВИСЫ', 'gov-loading-eyebrow');
         brands(loading);
         const progress = text(loading, 'div', '', 'gov-progress');
         progress.setAttribute('aria-hidden', 'true');
@@ -153,7 +156,7 @@
         const status = text(loading, 'h2', 'Загружаем документы…');
         status.setAttribute('role', 'status');
         text(loading, 'p', 'Удостоверение личности, права и техпаспорт', 'gov-loading-description');
-        text(loading, 'p', 'Демо-подключение. Настоящего обмена с eGov нет.', 'gov-loading-note');
+
         loading.append(button('Отменить', () => go(data.documents.length ? 'list' : 'consent')));
         // Historical loading routes are safe to retry, never left spinning.
         setTimeout(() => {
@@ -174,21 +177,15 @@
           return;
         }
         text(host, 'h2', doc.title);
-        const preview = text(host, 'div', '', `egov-preview egov-preview-${doc.id}`);
-        text(preview, 'div', 'TONNA / ВЫМЫШЛЕННЫЙ ПРИМЕР', 'egov-preview-label');
-        text(preview, 'h3', doc.title);
-        const content = text(preview, 'div', '', 'egov-preview-content');
-        text(content, 'div', doc.id === 'identity' ? 'УДВ' : doc.id === 'licence' ? 'B / C / CE' : 'ТС', 'egov-preview-symbol');
-        const copy = text(content, 'div', '', 'egov-card-copy');
-        text(copy, 'strong', doc.id === 'vehicle' ? 'ТЕСТОВЫЙ ГРУЗОВИК' : 'ТЕСТОВЫЙ ПОЛЬЗОВАТЕЛЬ');
-        text(copy, 'span', doc.number, 'egov-card-hint');
-        text(copy, 'span', doc.id === 'vehicle' ? 'Госномер: DEMO' : doc.id === 'licence' ? 'Категории: B, C, CE' : 'ИИН: не используется', 'egov-card-hint');
-        text(preview, 'div', 'ДЕМО · ЮРИДИЧЕСКОЙ СИЛЫ НЕ ИМЕЕТ', 'egov-preview-watermark');
-        for (const [key, value] of [['Номер', doc.number], ...doc.fields]) {
-          const row = text(host, 'div', '', 'profile-row');
-          text(row, 'span', key); text(row, 'b', value);
-        }
-        text(host, 'p', 'Данные созданы приложением, а не получены из eGov. Не использовать для подтверждения личности.', 'egov-note');
+        const preview = button('', () => {
+          if (showPhotos) showPhotos(doc.title, [documentImage(doc)], preview);
+        });
+        preview.classList.add('gov-image-preview');
+        preview.setAttribute('aria-label', `Открыть на весь экран: ${doc.title}`);
+        const image = document.createElement('img');
+        image.src = documentImage(doc).src; image.alt = doc.title;
+        preview.append(image); host.append(preview);
+        text(host, 'p', 'Нажмите на изображение, чтобы открыть на весь экран.', 'egov-note');
         host.append(button('К списку документов', () => go('list')));
       } else if (step === 'disconnect') {
         text(host, 'h2', 'Отключить документы?');
@@ -207,24 +204,24 @@
           text(host, 'p', 'Тестовые документы не подключены.', 'egov-description');
           host.append(button('ПОДКЛЮЧИТЬ · ДЕМО →', () => go('consent'), true));
         } else {
-          text(host, 'p', `Тестовые данные получены · ${data.updated}`, 'egov-note');
+          text(host, 'p', `Обновлено в ${data.updated}`, 'egov-note');
           for (const doc of data.documents) {
             const row = button('', () => go('document', doc.id));
             row.classList.add('egov-document-row', 'gov-document', `gov-card-${doc.id}`);
             row.setAttribute('aria-label', `${doc.title} →`);
-            const thumb = text(row, 'span', '', `gov-doc-thumb gov-doc-${doc.id}`);
-            text(thumb, 'span', doc.id === 'identity' ? 'УДВ' : doc.id === 'licence' ? 'B/C' : 'ТС');
-            text(thumb, 'small', 'ДЕМО');
+            const thumb = document.createElement('img');
+            thumb.className = 'gov-document-image';
+            thumb.src = documentImage(doc).src; thumb.alt = '';
+            row.append(thumb);
             const copy = text(row, 'span', '', 'egov-card-copy');
             text(copy, 'strong', doc.title);
             const description = doc.id === 'identity' ? 'Документ, удостоверяющий личность' : doc.id === 'licence' ? 'Категории B, C, CE' : 'Свидетельство о регистрации ТС';
             text(copy, 'span', description, 'egov-card-hint');
-            text(copy, 'span', 'Тестовый документ', 'egov-card-status');
+
             text(row, 'span', '›', 'gov-doc-chevron');
             host.append(row);
           }
-          text(host, 'p', 'Данные хранятся только до выхода или перезапуска приложения.', 'egov-note');
-          host.append(button('Обновить тестовые данные', () => go('consent')));
+          host.append(button('Обновить документы', () => go('consent')));
           host.append(button('Отключить', () => go('disconnect')));
         }
       }

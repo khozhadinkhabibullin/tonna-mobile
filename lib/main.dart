@@ -23,7 +23,7 @@ class TonnaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'TONNA',
+    title: 'Tonna Demo',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(scaffoldBackgroundColor: const Color(0xff17191b)),
     home: const Scaffold(body: SafeArea(child: PrototypeView())),

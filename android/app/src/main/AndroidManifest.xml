@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- WebView requires this during initialization, even for bundled HTML. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="tonna_mobile"
+        android:label="Tonna Demo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

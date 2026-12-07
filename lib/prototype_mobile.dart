@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -14,6 +16,42 @@ class _PrototypeViewState extends State<PrototypeView> {
   InAppWebViewController? _controller;
   bool _loading = true;
   bool _failed = false;
+  Timer? _startupTimer;
+  int _webViewGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _watchStartup();
+  }
+
+  void _watchStartup() {
+    _startupTimer?.cancel();
+    _startupTimer = Timer(const Duration(seconds: 30), () {
+      if (mounted && _loading) {
+        setState(() {
+          _failed = true;
+          _loading = false;
+        });
+      }
+    });
+  }
+
+  void _retry() {
+    setState(() {
+      _controller = null;
+      _failed = false;
+      _loading = true;
+      _webViewGeneration++;
+    });
+    _watchStartup();
+  }
+
+  @override
+  void dispose() {
+    _startupTimer?.cancel();
+    super.dispose();
+  }
 
   Future<void> _external(WebUri? url) async {
     final uri = Uri.tryParse(url?.toString() ?? '');
@@ -41,8 +79,10 @@ class _PrototypeViewState extends State<PrototypeView> {
       }
     },
     child: Stack(
+      fit: StackFit.expand,
       children: [
         InAppWebView(
+          key: ValueKey(_webViewGeneration),
           initialFile: 'FreightMobilePrototype/index.html',
           initialSettings: InAppWebViewSettings(
             javaScriptEnabled: true,
@@ -55,10 +95,17 @@ class _PrototypeViewState extends State<PrototypeView> {
           ),
           onWebViewCreated: (controller) => _controller = controller,
           onLoadStop: (controller, url) {
-            if (mounted) setState(() => _loading = false);
+            _startupTimer?.cancel();
+            if (mounted) {
+              setState(() {
+                _loading = false;
+                _failed = false;
+              });
+            }
           },
           onReceivedError: (controller, request, error) {
             if (request.isForMainFrame == true && mounted) {
+              _startupTimer?.cancel();
               setState(() {
                 _failed = true;
                 _loading = false;
@@ -93,18 +140,15 @@ class _PrototypeViewState extends State<PrototypeView> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text('Не удалось загрузить приложение'),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _failed = false;
-                        _loading = true;
-                      });
-                      _controller?.loadFile(
-                        assetFilePath: 'FreightMobilePrototype/index.html',
-                      );
-                    },
-                    child: const Text('Повторить'),
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Повторите запуск. Если ошибка сохраняется, обновите '
+                      'Android System WebView и Chrome в Google Play.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
+                  TextButton(onPressed: _retry, child: const Text('Повторить')),
                 ],
               ),
             ),

@@ -16,7 +16,15 @@ void main() {
     );
     expect(mock, contains('class MockEgovService'));
     expect(mock, contains('DEMO-000001'));
-    for (final name in ['profile-portrait.webp', 'vehicle-truck.webp']) {
+    for (final name in [
+      'profile-portrait.webp',
+      'vehicle-truck.webp',
+      'egov-logo.png',
+      'tonna-mark.svg',
+      'document-identity.svg',
+      'document-vehicle.svg',
+      'document-licence.svg',
+    ]) {
       final bytes = await rootBundle.load(
         'FreightMobilePrototype/assets/$name',
       );
